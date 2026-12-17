@@ -6,6 +6,16 @@ function Invoke-DiskHealth {
     Write-Host "Running SSD TRIM / Optimization..." -ForegroundColor Cyan
     defrag C: /O
     Write-Host "`nRunning Online NTFS Scan (Repair-Volume)..." -ForegroundColor Cyan
-    Repair-Volume -DriveLetter C -Scan
+    $scanResult = Repair-Volume -DriveLetter C -Scan
+    Write-Host "Scan Result: $scanResult" -ForegroundColor $(if ($scanResult -eq "NoErrorsFound") { "Green" } else { "Red" })
+
+    if ($scanResult -eq "ScanErrorsFoundNeedSpotFix") {
+        $ans = Read-Host "`nNTFS errors found. Schedule SpotFix for next reboot? (Y/N)"
+        if ($ans -match '^[Yy]$') {
+            Repair-Volume -DriveLetter C -SpotFix
+            $reb = Read-Host "SpotFix scheduled. Reboot now to apply? (Y/N)"
+            if ($reb -match '^[Yy]$') { Restart-Computer -Force }
+        }
+    }
     Write-Host "`n[DONE] Disk health check complete." -ForegroundColor Green
 }
